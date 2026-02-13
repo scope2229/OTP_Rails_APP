@@ -12,7 +12,7 @@
   },
   "emmet.showSuggestionsAsSnippets": true,
   "emmet.triggerExpansionOnTab": true,
-  "git.enableCommitSigning": true,
+  "git.enableCommitSigning": false,
   "markdown.extension.toc.githubCompatibility": true,
   "security.workspace.trust.startupPrompt": "never",
   "shebang.associations": [
