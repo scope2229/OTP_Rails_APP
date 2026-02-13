@@ -24,7 +24,7 @@ module User::Accounts
     return if name.blank?
     return accounts.first if accounts.any?
 
-    account = accounts.new(owner: self, name: name, personal: Jumpstart.config.personal_accounts?)
+    account = accounts.new(owner: self, name: name, personal: true)
     account.account_users.new(user: self, admin: true)
     account.save!
     account

@@ -1,8 +1,9 @@
+<% if defined?(current_account) && current_account.present? && defined?(@notification_counts) && @notification_counts.present? %>
 <%= tag.div class: "z-10 inline-flex items-center align-middle leading-none rounded no-underline",
   data: {
     controller: "notifications",
     notifications_account_id_value: current_account.id,
-    notifications_account_unread_value: @notification_counts[current_account.id],
+    notifications_account_unread_value: @notification_counts[current_account.id] || 0,
     notifications_total_unread_value: @notification_counts.values.sum,
   } do %>
   <div class="relative flex items-center" data-controller="dropdown">
@@ -34,4 +35,5 @@
       </div>
     </div>
   </div>
+<% end %>
 <% end %>

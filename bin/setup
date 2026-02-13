@@ -4,6 +4,8 @@ require "fileutils"
 APP_ROOT = File.expand_path("..", __dir__)
 APP_NAME = "Jumpstart"
 
+system("git config --global --add safe.directory /workspace")
+
 def system!(*args)
   system(*args, exception: true)
 end

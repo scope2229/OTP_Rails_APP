@@ -99,6 +99,8 @@ GEM
       securerandom (>= 0.3)
       tzinfo (~> 2.0, >= 2.0.5)
       uri (>= 0.13.1)
+    acts_as_tenant (1.0.1)
+      rails (>= 6.0)
     addressable (2.8.7)
       public_suffix (>= 2.0.2, < 7.0)
     ast (2.4.2)
@@ -230,6 +232,16 @@ GEM
     mini_magick (4.13.2)
     mini_mime (1.1.5)
     minitest (5.25.4)
+    mission_control-jobs (1.1.0)
+      actioncable (>= 7.1)
+      actionpack (>= 7.1)
+      activejob (>= 7.1)
+      activerecord (>= 7.1)
+      importmap-rails (>= 1.2.1)
+      irb (~> 1.13)
+      railties (>= 7.1)
+      stimulus-rails
+      turbo-rails
     msgpack (1.7.5)
     name_of_person (1.1.3)
       activesupport (>= 5.2.0)
@@ -300,6 +312,8 @@ GEM
     raabro (1.4.0)
     racc (1.8.1)
     rack (3.1.8)
+    rack-attack (6.8.0)
+      rack (>= 1.0, < 4)
     rack-session (2.0.0)
       rack (>= 3.0.0)
     rack-test (2.1.0)
@@ -337,11 +351,15 @@ GEM
       zeitwerk (~> 2.6)
     rainbow (3.1.1)
     rake (13.2.1)
+    rbnacl (7.1.2)
+      ffi (~> 1)
     rdoc (6.8.1)
       psych (>= 4.0.0)
     receipts (2.4.0)
       prawn (>= 1.3.0, < 3.0.0)
       prawn-table (~> 0.2.1)
+    refer (0.5.3)
+      rails (>= 6.1.0)
     regexp_parser (2.9.3)
     reline (0.5.12)
       io-console (~> 0.5)
@@ -421,6 +439,7 @@ GEM
     stimulus-rails (1.3.4)
       railties (>= 6.0.0)
     stringio (3.1.2)
+    stripe (13.5.1)
     thor (1.3.2)
     thruster (0.1.9-aarch64-linux)
     thruster (0.1.9-arm64-darwin)
@@ -470,6 +489,7 @@ PLATFORMS
   x86_64-linux
 
 DEPENDENCIES
+  acts_as_tenant (~> 1.0)
   bootsnap (>= 1.4.2)
   brakeman
   capybara (>= 3.39)
@@ -489,6 +509,7 @@ DEPENDENCIES
   local_time (~> 3.0)
   madmin (~> 2.0)
   mailbin (~> 1.0)
+  mission_control-jobs
   name_of_person (~> 1.0)
   nokogiri (>= 1.12.5)
   noticed (~> 2.2)
@@ -501,8 +522,11 @@ DEPENDENCIES
   propshaft (~> 1.0)
   puma (~> 6.0)
   pundit (~> 2.1)
+  rack-attack (~> 6.7)
   rails (~> 8.0.0)
+  rbnacl (~> 7.1)
   receipts (~> 2.1)
+  refer (~> 0.5.0)
   rotp (~> 6.2)
   rqrcode (~> 2.1)
   rubocop-rails-omakase
@@ -512,6 +536,7 @@ DEPENDENCIES
   solid_cache
   solid_queue
   stimulus-rails (~> 1.0, >= 1.0.2)
+  stripe (~> 13.0)
   thruster
   turbo-rails (~> 2.0.3)
   tzinfo-data

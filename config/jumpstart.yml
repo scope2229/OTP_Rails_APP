@@ -1,0 +1,24 @@
+---
+application_name: OTPAuth
+business_name: Eleusis Pte. Ltd
+business_address: |-
+  1 Ubi view,
+  #04-03 Focus one,
+  Singapore,
+  408555
+domain: otpauth.com.sg
+support_email: support@eleusis.com.sg
+default_from_email: OTP Auth <no-reply@eleusis.com.sg>
+background_job_processor: solid_queue
+email_provider: 
+personal_accounts: true
+apns: false
+fcm: false
+integrations:
+omniauth_providers:
+payment_processors:
+- stripe
+multitenancy:
+gems:
+- acts_as_tenant
+- refer

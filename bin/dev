@@ -1,7 +1,8 @@
 #!/usr/bin/env sh
 
-# Default to port 3000 if not specified
-export PORT="${PORT:-3000}"
+# Default to port 3002 if not specified
+export PORT="${PORT:-3002}"
+
 
 if ! command -v overmind 2>&1 >/dev/null; then
   gem install overmind

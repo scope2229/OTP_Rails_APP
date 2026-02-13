@@ -13,5 +13,7 @@ Rails.application.config.filter_parameters += [
   :last_sign_in_ip,
   :access_token,
   :access_token_secret,
-  :refresh_token
+  :refresh_token,
+  :encryption_password,
+  :encryption_password_confirmation
 ]

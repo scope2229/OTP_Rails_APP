@@ -8,7 +8,13 @@ class Api::V1::AuthsController < Api::BaseController
       sign_in user
       render json: {}
     else
-      render json: {token: user.api_tokens.find_or_create_by(name: ApiToken::DEFAULT_NAME).token}
+      render json: {
+        user: {
+          email: user.email,
+          token: user.api_tokens.find_or_create_by(name: ApiToken::DEFAULT_NAME).token
+        },
+        accounts: user.accounts.map(&:attributes)
+      }
     end
   end
 

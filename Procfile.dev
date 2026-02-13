@@ -1,3 +1,5 @@
-web: bin/rails server -p $PORT
+web: bin/rails server -p 3002
 css: yarn build:css --watch
 js: yarn build --reload
+worker: bin/jobs
+# stripe: stripe listen --forward-to localhost:3002/webhooks/stripe

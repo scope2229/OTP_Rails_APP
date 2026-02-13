@@ -5,7 +5,8 @@ class MeControllerTest < ActionDispatch::IntegrationTest
     get api_v1_me_url, headers: {Authorization: "token #{user.api_tokens.first.token}"}
     assert_response :success
 
-    assert_equal user.name, response.parsed_body["name"]
+    assert_equal user.email, response.parsed_body["user"]["email"]
+    assert_equal user.accounts.count, response.parsed_body["accounts"].length
   end
 
   test "delete current user" do

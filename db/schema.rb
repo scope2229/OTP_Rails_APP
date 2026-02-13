@@ -10,9 +10,9 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2024_08_21_183620) do
+ActiveRecord::Schema[8.0].define(version: 2025_11_25_053611) do
   # These are extensions that must be enabled in order to support this database
-  enable_extension "plpgsql"
+  enable_extension "pg_catalog.plpgsql"
 
   create_table "account_invitations", force: :cascade do |t|
     t.bigint "account_id", null: false
@@ -48,7 +48,15 @@ ActiveRecord::Schema[7.2].define(version: 2024_08_21_183620) do
     t.string "subdomain"
     t.string "billing_email"
     t.integer "account_users_count", default: 0
+    t.string "admin_pub_key"
+    t.string "admin_enc_priv_key"
+    t.string "pub_key"
+    t.string "enc_priv_key"
+    t.bigint "personal_key_id"
+    t.bigint "admin_key_id"
+    t.index ["admin_key_id"], name: "index_accounts_on_admin_key_id"
     t.index ["owner_id"], name: "index_accounts_on_owner_id"
+    t.index ["personal_key_id"], name: "index_accounts_on_personal_key_id"
   end
 
   create_table "action_text_embeds", force: :cascade do |t|
@@ -108,7 +116,7 @@ ActiveRecord::Schema[7.2].define(version: 2024_08_21_183620) do
     t.bigint "user_id", null: false
     t.string "token"
     t.string "name"
-    t.jsonb "metadata", default: {}
+    t.jsonb "metadata"
     t.boolean "transient", default: false
     t.datetime "last_used_at", precision: nil
     t.datetime "expires_at", precision: nil
@@ -131,6 +139,20 @@ ActiveRecord::Schema[7.2].define(version: 2024_08_21_183620) do
     t.string "access_token_secret"
     t.string "owner_type"
     t.index ["owner_id", "owner_type"], name: "index_connected_accounts_on_owner_id_and_owner_type"
+  end
+
+  create_table "encryption_keys", force: :cascade do |t|
+    t.text "public_key_b64", null: false
+    t.text "enc_private_key_b64", null: false
+    t.string "enc_nonce_b64", null: false
+    t.string "kdf_salt_b64", null: false
+    t.jsonb "kdf_params", default: {}, null: false
+    t.integer "version", default: 1, null: false
+    t.bigint "account_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_encryption_keys_on_account_id"
+    t.index ["public_key_b64"], name: "index_encryption_keys_on_public_key_b64", unique: true
   end
 
   create_table "inbound_webhooks", force: :cascade do |t|
@@ -290,7 +312,7 @@ ActiveRecord::Schema[7.2].define(version: 2024_08_21_183620) do
     t.string "name", null: false
     t.integer "amount", default: 0, null: false
     t.string "interval", null: false
-    t.jsonb "details", default: {}, null: false
+    t.jsonb "details"
     t.datetime "created_at", precision: nil, null: false
     t.datetime "updated_at", precision: nil, null: false
     t.integer "trial_period_days", default: 0
@@ -307,6 +329,43 @@ ActiveRecord::Schema[7.2].define(version: 2024_08_21_183620) do
     t.string "lemon_squeezy_id"
     t.string "fake_processor_id"
     t.string "contact_url"
+  end
+
+  create_table "refer_referral_codes", force: :cascade do |t|
+    t.string "referrer_type", null: false
+    t.bigint "referrer_id", null: false
+    t.string "code", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.integer "referrals_count", default: 0
+    t.integer "visits_count", default: 0
+    t.index ["code"], name: "index_refer_referral_codes_on_code", unique: true
+    t.index ["referrer_type", "referrer_id"], name: "index_refer_referral_codes_on_referrer"
+  end
+
+  create_table "refer_referrals", force: :cascade do |t|
+    t.string "referrer_type", null: false
+    t.bigint "referrer_id", null: false
+    t.string "referee_type", null: false
+    t.bigint "referee_id", null: false
+    t.bigint "referral_code_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.datetime "completed_at"
+    t.index ["referee_type", "referee_id"], name: "index_refer_referrals_on_referee"
+    t.index ["referral_code_id"], name: "index_refer_referrals_on_referral_code_id"
+    t.index ["referrer_type", "referrer_id"], name: "index_refer_referrals_on_referrer"
+  end
+
+  create_table "refer_visits", force: :cascade do |t|
+    t.bigint "referral_code_id", null: false
+    t.string "ip"
+    t.text "user_agent"
+    t.text "referrer"
+    t.string "referring_domain"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["referral_code_id"], name: "index_refer_visits_on_referral_code_id"
   end
 
   create_table "users", force: :cascade do |t|
@@ -355,10 +414,14 @@ ActiveRecord::Schema[7.2].define(version: 2024_08_21_183620) do
   add_foreign_key "account_invitations", "users", column: "invited_by_id"
   add_foreign_key "account_users", "accounts"
   add_foreign_key "account_users", "users"
+  add_foreign_key "accounts", "encryption_keys", column: "admin_key_id"
+  add_foreign_key "accounts", "encryption_keys", column: "personal_key_id"
   add_foreign_key "accounts", "users", column: "owner_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "api_tokens", "users"
+  add_foreign_key "encryption_keys", "accounts"
   add_foreign_key "pay_charges", "pay_customers", column: "customer_id"
   add_foreign_key "pay_payment_methods", "pay_customers", column: "customer_id"
   add_foreign_key "pay_subscriptions", "pay_customers", column: "customer_id"
+  add_foreign_key "refer_visits", "refer_referral_codes", column: "referral_code_id"
 end

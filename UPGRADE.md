@@ -139,3 +139,5 @@ To upgrade, you'll want to do a few things:
 3. Test `rails pay:payment_methods:sync_default` in development to make sure it successfully syncs the default payment method for each customer.
 4. Run the migration in production
 5. Run `rails pay:payment_methods:sync_default` in production to sync default payment methods.
+
+TEST

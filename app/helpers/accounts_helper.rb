@@ -1,5 +1,6 @@
 module AccountsHelper
   def account_avatar(account, options = {})
+    return "" unless account.present?
     size = options[:size] || 48
     classes = options[:class]
 

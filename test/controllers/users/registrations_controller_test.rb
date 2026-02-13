@@ -68,4 +68,89 @@ class Users::RegistrationsControllerTest < ActionDispatch::IntegrationTest
       end
     end
   end
+
+  class EncryptionPasswordTest < Users::RegistrationsControllerTest
+    setup do
+      @encryption_params = @user_params.deep_dup
+      @encryption_params[:user][:encryption_password] = "encrypt_pass_123"
+      @encryption_params[:user][:encryption_password_confirmation] = "encrypt_pass_123"
+    end
+
+    test "creates user with encryption password and generates keys" do
+      assert_difference ["User.count", "EncryptionKey.count"], 1 do
+        post user_registration_path, params: @encryption_params
+      end
+
+      user = User.find_by(email: @encryption_params[:user][:email])
+      assert_not_nil user
+      assert user.personal_account.present?
+      assert user.personal_account.personal_key.present?
+
+      personal_key = user.personal_account.personal_key
+      assert_not_nil personal_key.public_key_b64
+      assert_not_nil personal_key.enc_private_key_b64
+      assert_not_nil personal_key.enc_nonce_b64
+      assert_not_nil personal_key.kdf_salt_b64
+      assert_not_nil personal_key.kdf_params
+      assert_equal 1, personal_key.version
+    end
+
+    test "encryption key has valid base64 encoded values" do
+      post user_registration_path, params: @encryption_params
+
+      user = User.find_by(email: @encryption_params[:user][:email])
+      personal_key = user.personal_account.personal_key
+
+      # Verify all fields are valid base64
+      assert_nothing_raised do
+        Base64.strict_decode64(personal_key.public_key_b64)
+        Base64.strict_decode64(personal_key.enc_private_key_b64)
+        Base64.strict_decode64(personal_key.enc_nonce_b64)
+        Base64.strict_decode64(personal_key.kdf_salt_b64)
+      end
+    end
+
+    test "encryption key has correct KDF parameters" do
+      post user_registration_path, params: @encryption_params
+
+      user = User.find_by(email: @encryption_params[:user][:email])
+      personal_key = user.personal_account.personal_key
+
+      assert_equal RbNaCl::PasswordHash::Argon2::OPSLIMIT_INTERACTIVE, personal_key.kdf_params["opslimit"]
+      assert_equal RbNaCl::PasswordHash::Argon2::MEMLIMIT_INTERACTIVE, personal_key.kdf_params["memlimit"]
+      assert_equal RbNaCl::PasswordHash::Argon2::ALG_ARGON2ID13, personal_key.kdf_params["alg"]
+    end
+
+    test "different users get different encryption keys with same password" do
+      post user_registration_path, params: @encryption_params
+
+      user1_params = @encryption_params.deep_dup
+      user1_params[:user][:email] = "different@example.com"
+      post user_registration_path, params: user1_params
+
+      user1 = User.find_by(email: @encryption_params[:user][:email])
+      user2 = User.find_by(email: "different@example.com")
+
+      key1 = user1.personal_account.personal_key
+      key2 = user2.personal_account.personal_key
+
+      # Keys should be different even with same password
+      assert_not_equal key1.public_key_b64, key2.public_key_b64
+      assert_not_equal key1.enc_private_key_b64, key2.enc_private_key_b64
+      assert_not_equal key1.kdf_salt_b64, key2.kdf_salt_b64
+    end
+
+    test "creates user without encryption password" do
+      assert_difference "User.count", 1 do
+        assert_no_difference "EncryptionKey.count" do
+          post user_registration_path, params: @user_params
+        end
+      end
+
+      user = User.find_by(email: @user_params[:user][:email])
+      assert_not_nil user
+      assert user.personal_account.present?
+      assert_nil user.personal_account.personal_key
+    end
+  end
 end

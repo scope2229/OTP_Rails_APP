@@ -14,7 +14,9 @@ class AuthsControllerTest < ActionDispatch::IntegrationTest
     user = users(:one)
     post api_v1_auth_url, params: {email: user.email, password: "password"}
     assert_response :success
-    assert_not_nil response.parsed_body["token"]
+    assert_equal user.email, response.parsed_body["user"]["email"]
+    assert_not_nil response.parsed_body["user"]["token"]
+    assert_equal user.accounts.count, response.parsed_body["accounts"].length
   end
 
   test "returns 422 if OTP attempt is required but not included" do
