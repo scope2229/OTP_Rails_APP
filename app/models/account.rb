@@ -13,6 +13,8 @@ class Account < ApplicationRecord
   has_many :users, through: :account_users
   has_one :personal_key, class_name: "EncryptionKey", dependent: :destroy
   has_one :admin_key, class_name: "EncryptionKey", dependent: :destroy
+  has_many :encrypted_otp_items, dependent: :destroy
+  has_many :team_key_shares, dependent: :destroy
 
   scope :personal, -> { where(personal: true) }
   scope :team, -> { where(personal: false) }
@@ -24,6 +26,7 @@ class Account < ApplicationRecord
   validates :name, presence: true
 
   accepts_nested_attributes_for :personal_key
+  accepts_nested_attributes_for :admin_key
 
   def team?
     !personal?

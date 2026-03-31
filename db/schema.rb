@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_11_25_053611) do
+ActiveRecord::Schema[8.0].define(version: 2026_02_13_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -54,9 +54,11 @@ ActiveRecord::Schema[8.0].define(version: 2025_11_25_053611) do
     t.string "enc_priv_key"
     t.bigint "personal_key_id"
     t.bigint "admin_key_id"
+    t.boolean "team_otp_encryption_enabled", default: false, null: false
     t.index ["admin_key_id"], name: "index_accounts_on_admin_key_id"
     t.index ["owner_id"], name: "index_accounts_on_owner_id"
     t.index ["personal_key_id"], name: "index_accounts_on_personal_key_id"
+    t.index ["team_otp_encryption_enabled"], name: "index_accounts_on_team_otp_encryption_enabled"
   end
 
   create_table "action_text_embeds", force: :cascade do |t|
@@ -141,6 +143,28 @@ ActiveRecord::Schema[8.0].define(version: 2025_11_25_053611) do
     t.index ["owner_id", "owner_type"], name: "index_connected_accounts_on_owner_id_and_owner_type"
   end
 
+  create_table "encrypted_otp_items", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "encryption_key_id", null: false
+    t.text "ciphertext_b64", null: false
+    t.string "nonce_b64", null: false
+    t.text "sealed_file_key_b64"
+    t.text "ephemeral_public_key_b64"
+    t.text "pq_ciphertext_b64"
+    t.string "item_type", null: false
+    t.string "external_id", null: false
+    t.integer "version", default: 1, null: false
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "deleted_at"], name: "index_encrypted_otp_items_on_account_and_deleted"
+    t.index ["account_id", "external_id"], name: "index_encrypted_otp_items_on_account_and_external_id", unique: true, where: "(deleted_at IS NULL)"
+    t.index ["account_id", "item_type"], name: "index_encrypted_otp_items_on_account_and_type"
+    t.index ["account_id"], name: "index_encrypted_otp_items_on_account_id"
+    t.index ["encryption_key_id"], name: "index_encrypted_otp_items_on_encryption_key_id"
+    t.index ["version"], name: "index_encrypted_otp_items_on_version"
+  end
+
   create_table "encryption_keys", force: :cascade do |t|
     t.text "public_key_b64", null: false
     t.text "enc_private_key_b64", null: false
@@ -151,8 +175,12 @@ ActiveRecord::Schema[8.0].define(version: 2025_11_25_053611) do
     t.bigint "account_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "pq_public_key_b64"
+    t.text "pq_enc_private_key_b64"
+    t.string "pq_enc_nonce_b64"
     t.index ["account_id"], name: "index_encryption_keys_on_account_id"
     t.index ["public_key_b64"], name: "index_encryption_keys_on_public_key_b64", unique: true
+    t.index ["version"], name: "index_encryption_keys_on_version"
   end
 
   create_table "inbound_webhooks", force: :cascade do |t|
@@ -331,6 +359,16 @@ ActiveRecord::Schema[8.0].define(version: 2025_11_25_053611) do
     t.string "contact_url"
   end
 
+  create_table "recovery_bundles", force: :cascade do |t|
+    t.bigint "encryption_key_id", null: false
+    t.text "encrypted_data_b64", null: false
+    t.string "nonce_b64", null: false
+    t.integer "version", default: 1, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["encryption_key_id"], name: "index_recovery_bundles_on_encryption_key_id", unique: true
+  end
+
   create_table "refer_referral_codes", force: :cascade do |t|
     t.string "referrer_type", null: false
     t.bigint "referrer_id", null: false
@@ -366,6 +404,25 @@ ActiveRecord::Schema[8.0].define(version: 2025_11_25_053611) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["referral_code_id"], name: "index_refer_visits_on_referral_code_id"
+  end
+
+  create_table "team_key_shares", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "encryption_key_id", null: false
+    t.text "encrypted_team_key_b64", null: false
+    t.string "nonce_b64", null: false
+    t.string "role", default: "viewer", null: false
+    t.datetime "revoked_at"
+    t.datetime "last_accessed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "role"], name: "index_team_key_shares_on_account_and_role"
+    t.index ["account_id", "user_id"], name: "index_team_key_shares_on_account_and_user_active", unique: true, where: "(revoked_at IS NULL)"
+    t.index ["account_id"], name: "index_team_key_shares_on_account_id"
+    t.index ["encryption_key_id"], name: "index_team_key_shares_on_encryption_key_id"
+    t.index ["revoked_at"], name: "index_team_key_shares_on_revoked_at"
+    t.index ["user_id"], name: "index_team_key_shares_on_user_id"
   end
 
   create_table "users", force: :cascade do |t|
@@ -419,9 +476,15 @@ ActiveRecord::Schema[8.0].define(version: 2025_11_25_053611) do
   add_foreign_key "accounts", "users", column: "owner_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "api_tokens", "users"
+  add_foreign_key "encrypted_otp_items", "accounts"
+  add_foreign_key "encrypted_otp_items", "encryption_keys"
   add_foreign_key "encryption_keys", "accounts"
   add_foreign_key "pay_charges", "pay_customers", column: "customer_id"
   add_foreign_key "pay_payment_methods", "pay_customers", column: "customer_id"
   add_foreign_key "pay_subscriptions", "pay_customers", column: "customer_id"
+  add_foreign_key "recovery_bundles", "encryption_keys"
   add_foreign_key "refer_visits", "refer_referral_codes", column: "referral_code_id"
+  add_foreign_key "team_key_shares", "accounts"
+  add_foreign_key "team_key_shares", "encryption_keys"
+  add_foreign_key "team_key_shares", "users"
 end

@@ -33,3 +33,14 @@ subscribed:
   account: subscribed
   roles:
     admin: true
+
+team_account_owner:
+  account: team_account
+  user: one
+  roles:
+    admin: true
+
+team_account_member:
+  account: team_account
+  user: two
+  roles: {}

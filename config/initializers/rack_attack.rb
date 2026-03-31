@@ -14,6 +14,13 @@ class Rack::Attack
     end
   end
 
+  # Throttle admin key generation (more restrictive - expensive operation)
+  throttle('api/admin_key_gen', limit: 3, period: 1.hour) do |req|
+    if req.path =~ /\/api\/v1\/.*\/admin_key/ && req.post?
+      req.ip
+    end
+  end
+
   # Block requests from IPs that make too many failed requests
   blocklist('block bad actors') do |req|
     # Block IPs that make 100 requests in 5 minutes
