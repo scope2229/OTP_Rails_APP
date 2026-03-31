@@ -1,79 +1,132 @@
-# 🎉 Jumpstart Pro Rails
+# AuthOtp Server
 
-Welcome! To get started, clone the repository and push it to a new repository.
+A Rails API backend for a secure OTP (One-Time Password) authenticator application. It provides encrypted cloud backup, synchronization, and team sharing of OTP tokens, with end-to-end encryption using Curve25519 and optional post-quantum hybrid cryptography (Kyber-1024).
+
+Built from [Jumpstart Pro Rails](https://jumpstartrails.com), which provides the foundation for authentication, multitenancy, billing (via the Pay gem), and account management.
+
+## How It Works
+
+### Architecture
+
+AuthOtp Server is the backend for a React Native mobile app. All OTP secrets are encrypted client-side before being sent to the server -- the server never sees plaintext OTP secrets.
+
+### Key Concepts
+
+- **Personal Accounts** -- Free tier. OTP tokens are stored locally on the device only. No cloud sync.
+- **Team Accounts** -- Paid tier (Stripe subscription). Enables encrypted cloud backup, cross-device sync, and team OTP sharing.
+- **Encryption Keys** -- Each account has a key pair (Curve25519). Private keys are encrypted with a password-derived key (Argon2id) before storage. Optional hybrid mode adds Kyber-1024 for post-quantum resistance.
+- **OTP Sync** -- Bidirectional sync between client and server with conflict resolution based on timestamps and version numbers.
+- **Team Key Shares** -- Team admin keys can be granted to members with role-based access (owner/admin/viewer). Members receive an encrypted copy of the team key, wrapped with their personal public key.
+- **Recovery Bundles** -- Encrypted backups of team admin keys for disaster recovery.
+
+### API Endpoints
+
+All API endpoints are under `/api/v1` and use token-based authentication (`Authorization: token <token>`).
+
+| Endpoint | Description |
+|---|---|
+| `POST /api/v1/auth` | Sign in, returns user + accounts with subscription status |
+| `POST /api/v1/users` | Register a new user with optional encryption key |
+| `GET /api/v1/me` | Current user profile with account subscription info |
+| `POST /api/v1/accounts/:id/otp_items/sync` | Bidirectional OTP item sync |
+| `GET /api/v1/accounts/:id/otp_items` | List encrypted OTP items |
+| `POST /api/v1/accounts/:id/admin_key` | Create team admin encryption key |
+| `POST /api/v1/accounts/:id/team_otp/enable` | Enable team OTP sharing |
+| `POST /api/v1/accounts/:id/team_otp/grant` | Grant team access to a member |
+
+Endpoints for OTP sync, team OTP, and admin keys require an active paid subscription on a team account.
 
 ## Requirements
 
-You'll need the following installed to run the template successfully:
+- Ruby 3.3.6
+- Node.js v20+ (with Yarn)
+- PostgreSQL 12+
+- Redis (for Action Cable and background jobs)
+- libsodium (for RbNaCl encryption)
+- Libvips or ImageMagick (for image processing)
+- [Stripe CLI](https://stripe.com/docs/stripe-cli) (for processing webhooks in development)
 
-* Ruby 3.2+
-* Node.js v20+
-* PostgreSQL 12+ (can be switched to SQLite or MySQL)
-* Libvips or Imagemagick
-* [Stripe CLI](https://stripe.com/docs/stripe-cli) for Stripe webhooks in development
-
-If you use Homebrew, dependencies are listed in `Brewfile` so you can install them using:
-
-```bash
-brew bundle install --no-upgrade
-```
-
-Then you can start the database servers:
+### Installing libsodium
 
 ```bash
-brew services start postgresql
-brew services start redis
+# macOS
+brew install libsodium
+
+# Ubuntu/Debian
+sudo apt-get install libsodium-dev
+
+# Fedora
+sudo dnf install libsodium-devel
 ```
 
-## Create Your Repository
+## Setup
 
-Create a [new Git](https://github.com/new) repository for your project. Then you can clone Jumpstart Pro and push it to your new repository.
+1. Clone the repository:
 
 ```bash
-git clone git@github.com:jumpstart-pro/jumpstart-pro-rails.git myapp
-cd myapp
-git remote rename origin jumpstart-pro
-git remote add origin git@github.com:your-account/your-repo.git # Replace with your new Git repository url
-git push -u origin main
+git clone <your-repo-url> authotp-server
+cd authotp-server
 ```
 
-## Initial Setup
+2. Edit `config/database.yml` with your PostgreSQL credentials.
 
-First, edit `config/database.yml` and change the database credentials for your server.
-
-Run `bin/setup` to install Ruby and JavaScript dependencies and setup your database.
+3. Run the setup script to install dependencies and prepare the database:
 
 ```bash
 bin/setup
 ```
 
-## Running Jumpstart Pro Rails
+4. Seed the database with subscription plans:
 
-To run your application, you'll use the `bin/dev` command:
+```bash
+bin/rails db:seed
+```
+
+5. Configure Stripe credentials:
+
+```bash
+bin/rails credentials:edit
+```
+
+Add your Stripe keys:
+
+```yaml
+stripe:
+  public_key: pk_test_...
+  private_key: sk_test_...
+  signing_secret: whsec_...
+```
+
+6. Update the Stripe price IDs in `db/seeds.rb` with your actual price IDs, then re-run `bin/rails db:seed`.
+
+## Running the Server
+
+Start all processes (Rails server, CSS/JS bundling, background jobs):
 
 ```bash
 bin/dev
 ```
 
-This starts up Overmind running the processes defined in `Procfile.dev`. We've configured this to run the Rails server, CSS bundling, and JS bundling out of the box. You can add background workers like Sidekiq, the Stripe CLI, etc to have them run at the same time.
+The server runs on `http://localhost:3002` by default.
 
-#### Running on Windows
-
-See the [Installation docs](https://jumpstartrails.com/docs/installation#windows)
-
-#### Running with Docker or Docker Compose
-
-See the [Installation docs](https://jumpstartrails.com/docs/installation#docker)
-
-## Merging Updates
-
-To merge changes from Jumpstart Pro, you will merge from the `jumpstart-pro` remote.
+To forward Stripe webhooks in development, uncomment the `stripe` line in `Procfile.dev` or run separately:
 
 ```bash
-git fetch jumpstart-pro
-git merge jumpstart-pro/main
+stripe listen --forward-to localhost:3002/webhooks/stripe
 ```
 
-## Contributing
+## Running Tests
 
-If you have an improvement you'd like to share, create a fork of the repository and send us a pull request.
+```bash
+bin/rails test
+```
+
+## Environment Variables
+
+| Variable | Description |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string (production) |
+| `REDIS_URL` | Redis connection string |
+| `STRIPE_PUBLIC_KEY` | Stripe publishable key |
+| `STRIPE_PRIVATE_KEY` | Stripe secret key |
+| `STRIPE_SIGNING_SECRET` | Stripe webhook signing secret |
