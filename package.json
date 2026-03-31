@@ -17,7 +17,7 @@
     "clipboard": "^2.0.8",
     "esbuild": "^0.24.0",
     "esbuild-rails": "^1.0.7",
-    "local-time": "^3.0.0",
+    "local-time": "^3.0.3",
     "postcss": "^8.4.33",
     "postcss-import": "^16.0.1",
     "tailwindcss": "^3.4.1",
