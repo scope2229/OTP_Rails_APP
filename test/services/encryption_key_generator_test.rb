@@ -20,16 +20,16 @@ class EncryptionKeyGeneratorTest < ActiveSupport::TestCase
   test "generates valid base64 encoded public key" do
     result = EncryptionKeyGenerator.generate(@password)
 
-    assert_match(/\A[A-Za-z0-9+\/]+=*\z/, result[:public_key_b64])
-    decoded = Base64.strict_decode64(result[:public_key_b64])
+    assert_match(/\A[A-Za-z0-9_\-]+=*\z/, result[:public_key_b64])
+    decoded = Base64.urlsafe_decode64(result[:public_key_b64])
     assert_equal RbNaCl::PublicKey::BYTES, decoded.bytesize
   end
 
   test "generates valid base64 encoded encrypted private key" do
     result = EncryptionKeyGenerator.generate(@password)
 
-    assert_match(/\A[A-Za-z0-9+\/]+=*\z/, result[:enc_private_key_b64])
-    decoded = Base64.strict_decode64(result[:enc_private_key_b64])
+    assert_match(/\A[A-Za-z0-9_\-]+=*\z/, result[:enc_private_key_b64])
+    decoded = Base64.urlsafe_decode64(result[:enc_private_key_b64])
     # Encrypted private key should be larger than the raw private key size
     assert_operator decoded.bytesize, :>, RbNaCl::PrivateKey::BYTES
   end
@@ -37,16 +37,16 @@ class EncryptionKeyGeneratorTest < ActiveSupport::TestCase
   test "generates valid base64 encoded nonce" do
     result = EncryptionKeyGenerator.generate(@password)
 
-    assert_match(/\A[A-Za-z0-9+\/]+=*\z/, result[:enc_nonce_b64])
-    decoded = Base64.strict_decode64(result[:enc_nonce_b64])
+    assert_match(/\A[A-Za-z0-9_\-]+=*\z/, result[:enc_nonce_b64])
+    decoded = Base64.urlsafe_decode64(result[:enc_nonce_b64])
     assert_equal RbNaCl::SecretBox.nonce_bytes, decoded.bytesize
   end
 
   test "generates valid base64 encoded KDF salt" do
     result = EncryptionKeyGenerator.generate(@password)
 
-    assert_match(/\A[A-Za-z0-9+\/]+=*\z/, result[:kdf_salt_b64])
-    decoded = Base64.strict_decode64(result[:kdf_salt_b64])
+    assert_match(/\A[A-Za-z0-9_\-]+=*\z/, result[:kdf_salt_b64])
+    decoded = Base64.urlsafe_decode64(result[:kdf_salt_b64])
     assert_equal RbNaCl::PasswordHash::Argon2::SALTBYTES, decoded.bytesize
   end
 
@@ -80,7 +80,7 @@ class EncryptionKeyGeneratorTest < ActiveSupport::TestCase
     result = EncryptionKeyGenerator.generate(@password)
 
     # Derive the key from password
-    kdf_salt = Base64.strict_decode64(result[:kdf_salt_b64])
+    kdf_salt = Base64.urlsafe_decode64(result[:kdf_salt_b64])
     derived_key = RbNaCl::PasswordHash.argon2(
       @password,
       kdf_salt,
@@ -90,8 +90,8 @@ class EncryptionKeyGeneratorTest < ActiveSupport::TestCase
     )
 
     # Decrypt the private key
-    nonce = Base64.strict_decode64(result[:enc_nonce_b64])
-    encrypted_private_key = Base64.strict_decode64(result[:enc_private_key_b64])
+    nonce = Base64.urlsafe_decode64(result[:enc_nonce_b64])
+    encrypted_private_key = Base64.urlsafe_decode64(result[:enc_private_key_b64])
     secret_box = RbNaCl::SecretBox.new(derived_key)
 
     # Should not raise an error
@@ -105,7 +105,7 @@ class EncryptionKeyGeneratorTest < ActiveSupport::TestCase
     result = EncryptionKeyGenerator.generate(@password)
     wrong_password = "wrong_password"
 
-    kdf_salt = Base64.strict_decode64(result[:kdf_salt_b64])
+    kdf_salt = Base64.urlsafe_decode64(result[:kdf_salt_b64])
     wrong_derived_key = RbNaCl::PasswordHash.argon2(
       wrong_password,
       kdf_salt,
@@ -114,8 +114,8 @@ class EncryptionKeyGeneratorTest < ActiveSupport::TestCase
       RbNaCl::SecretBox.key_bytes
     )
 
-    nonce = Base64.strict_decode64(result[:enc_nonce_b64])
-    encrypted_private_key = Base64.strict_decode64(result[:enc_private_key_b64])
+    nonce = Base64.urlsafe_decode64(result[:enc_nonce_b64])
+    encrypted_private_key = Base64.urlsafe_decode64(result[:enc_private_key_b64])
     secret_box = RbNaCl::SecretBox.new(wrong_derived_key)
 
     # Should raise a CryptoError when trying to decrypt with wrong password
