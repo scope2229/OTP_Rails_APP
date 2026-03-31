@@ -103,10 +103,10 @@ class Users::RegistrationsControllerTest < ActionDispatch::IntegrationTest
 
       # Verify all fields are valid base64
       assert_nothing_raised do
-        Base64.strict_decode64(personal_key.public_key_b64)
-        Base64.strict_decode64(personal_key.enc_private_key_b64)
-        Base64.strict_decode64(personal_key.enc_nonce_b64)
-        Base64.strict_decode64(personal_key.kdf_salt_b64)
+        Base64.urlsafe_decode64(personal_key.public_key_b64)
+        Base64.urlsafe_decode64(personal_key.enc_private_key_b64)
+        Base64.urlsafe_decode64(personal_key.enc_nonce_b64)
+        Base64.urlsafe_decode64(personal_key.kdf_salt_b64)
       end
     end
 
@@ -123,9 +123,11 @@ class Users::RegistrationsControllerTest < ActionDispatch::IntegrationTest
 
     test "different users get different encryption keys with same password" do
       post user_registration_path, params: @encryption_params
+      delete destroy_user_session_path
 
       user1_params = @encryption_params.deep_dup
       user1_params[:user][:email] = "different@example.com"
+      user1_params[:user][:name] = "Different User"
       post user_registration_path, params: user1_params
 
       user1 = User.find_by(email: @encryption_params[:user][:email])

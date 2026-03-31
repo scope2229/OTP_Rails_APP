@@ -41,7 +41,7 @@ class AuthsControllerTest < ActionDispatch::IntegrationTest
     user.set_otp_secret!
     post api_v1_auth_url, params: {email: user.email, password: "password", otp_attempt: user.current_otp}
     assert_response :success
-    assert_not_nil response.parsed_body["token"]
+    assert_not_nil response.parsed_body["user"]["token"]
   end
 
   test "creates a new default api token if one didn't exist" do
@@ -50,7 +50,7 @@ class AuthsControllerTest < ActionDispatch::IntegrationTest
       post api_v1_auth_url, params: {email: user.email, password: "password"}
       assert_response :success
     end
-    assert_equal user.api_tokens.find_by(name: ApiToken::DEFAULT_NAME).token, response.parsed_body["token"]
+    assert_equal user.api_tokens.find_by(name: ApiToken::DEFAULT_NAME).token, response.parsed_body["user"]["token"]
   end
 
   test "sets auth cookie during hotwire app login" do

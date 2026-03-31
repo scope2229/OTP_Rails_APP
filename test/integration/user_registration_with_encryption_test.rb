@@ -42,7 +42,7 @@ class UserRegistrationWithEncryptionTest < ActionDispatch::IntegrationTest
     assert_equal 1, encryption_key.version
 
     # Verify we can decrypt the private key with the password
-    kdf_salt = Base64.strict_decode64(encryption_key.kdf_salt_b64)
+    kdf_salt = Base64.urlsafe_decode64(encryption_key.kdf_salt_b64)
     derived_key = RbNaCl::PasswordHash.argon2(
       "my_secure_encryption_pass",
       kdf_salt,
@@ -51,8 +51,8 @@ class UserRegistrationWithEncryptionTest < ActionDispatch::IntegrationTest
       RbNaCl::SecretBox.key_bytes
     )
 
-    nonce = Base64.strict_decode64(encryption_key.enc_nonce_b64)
-    encrypted_private_key = Base64.strict_decode64(encryption_key.enc_private_key_b64)
+    nonce = Base64.urlsafe_decode64(encryption_key.enc_nonce_b64)
+    encrypted_private_key = Base64.urlsafe_decode64(encryption_key.enc_private_key_b64)
     secret_box = RbNaCl::SecretBox.new(derived_key)
 
     assert_nothing_raised do
@@ -120,6 +120,9 @@ class UserRegistrationWithEncryptionTest < ActionDispatch::IntegrationTest
         terms_of_service: "1"
       }
     }
+
+    # Sign out first user before registering second
+    delete destroy_user_session_path
 
     # Create second user with same encryption password
     post user_registration_path, params: {

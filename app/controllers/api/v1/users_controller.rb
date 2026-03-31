@@ -5,23 +5,30 @@ class Api::V1::UsersController < Api::BaseController
   def create
     user = User.new(devise_parameter_sanitizer.sanitize(:sign_up))
     user.terms_of_service = true
+    user.skip_default_account = true if user.owned_accounts.any?
 
     ActiveRecord::Base.transaction do
       if user.save
         # If registering with an account, add the AccountUser with admin role
         account = user.personal_account || user.owned_accounts.first
 
+        if account && !account.account_users.exists?(user: user)
+          account.account_users.create!(user: user, admin: true)
+        end
+
         unless account
           user.create_default_account
           user.reload
-          user.personal_account
+          account = user.personal_account
         end
 
-        personal_key = account.build_personal_key(personal_key_params)
+        if params[:personal_key_attributes].present?
+          personal_key = account.build_personal_key(personal_key_params)
 
-        unless personal_key.save
-          personal_key.errors.full_messages.each { |msg| user.errors.add(:base, msg) }
-          raise ActiveRecord::Rollback
+          unless personal_key.save
+            personal_key.errors.full_messages.each { |msg| user.errors.add(:base, msg) }
+            raise ActiveRecord::Rollback
+          end
         end
 
         # Send email confirmation code for verification
@@ -30,53 +37,41 @@ class Api::V1::UsersController < Api::BaseController
         if hotwire_native_app?
           user.remember_me = true
           sign_in user
-          render json: {
+          response_json = {
             token: user.api_tokens.first_or_create(name: ApiToken::APP_NAME).token,
             account: {
               id: account.id,
               name: account.name,
               personal: account.personal?
-            },
-            personal_key: {
-              id: personal_key.id,
-              public_key_b64: personal_key.public_key_b64,
-              enc_private_key_b64: personal_key.enc_private_key_b64,
-              enc_nonce_b64: personal_key.enc_nonce_b64,
-              kdf_salt_b64: personal_key.kdf_salt_b64,
-              kdf_params: personal_key.kdf_params,
-              version: personal_key.version
             }
           }
+          if personal_key
+            response_json[:personal_key] = personal_key_json(personal_key)
+          end
+          render json: response_json
         else
           api_token = user.api_tokens.first_or_create(name: ApiToken::DEFAULT_NAME)
-          render json: {
-            data: {
-              user: {
-                id: user.id,
-                email: user.email,
-                name: user.name,
-                api_tokens: [{
-                  id: api_token.id,
-                  name: api_token.name,
-                  token: api_token.token
-                }]
-              },
-              account: {
-                id: account.id,
-                name: account.name,
-                personal: account.personal?
-              },
-              personal_key: {
-                id: personal_key.id,
-                public_key_b64: personal_key.public_key_b64,
-                enc_private_key_b64: personal_key.enc_private_key_b64,
-                enc_nonce_b64: personal_key.enc_nonce_b64,
-                kdf_salt_b64: personal_key.kdf_salt_b64,
-                kdf_params: personal_key.kdf_params,
-                version: personal_key.version
-              }
+          response_data = {
+            user: {
+              id: user.id,
+              email: user.email,
+              name: user.name,
+              api_tokens: [{
+                id: api_token.id,
+                name: api_token.name,
+                token: api_token.token
+              }]
+            },
+            account: {
+              id: account.id,
+              name: account.name,
+              personal: account.personal?
             }
           }
+          if personal_key
+            response_data[:personal_key] = personal_key_json(personal_key)
+          end
+          render json: response_data
         end
       else
         render json: {
@@ -93,6 +88,18 @@ class Api::V1::UsersController < Api::BaseController
     @devise_parameter_sanitizer ||= Devise::ParameterSanitizer.new(User, :user, params)
     @devise_parameter_sanitizer.permit(:sign_up, keys: [:password_confirmation, :first_name, :last_name])
     @devise_parameter_sanitizer
+  end
+
+  def personal_key_json(key)
+    {
+      id: key.id,
+      public_key_b64: key.public_key_b64,
+      enc_private_key_b64: key.enc_private_key_b64,
+      enc_nonce_b64: key.enc_nonce_b64,
+      kdf_salt_b64: key.kdf_salt_b64,
+      kdf_params: key.kdf_params,
+      version: key.version
+    }
   end
 
   def personal_key_params
