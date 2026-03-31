@@ -4,6 +4,7 @@ class Api::BaseController < ActionController::API
   include Turbo::Native::Navigation
 
   include Accounts::SubscriptionStatus
+  include Api::SubscriptionEnforcement
   include ActiveStorage::SetCurrent
   include Authentication
   include Authorization

@@ -13,7 +13,15 @@ class Api::V1::AuthsController < Api::BaseController
           email: user.email,
           token: user.api_tokens.find_or_create_by(name: ApiToken::DEFAULT_NAME).token
         },
-        accounts: user.accounts.map(&:attributes)
+        accounts: user.accounts.map { |account|
+          {
+            id: account.id,
+            name: account.name,
+            personal: account.personal?,
+            owner: account.owner?(user),
+            subscription: subscription_info(account)
+          }
+        }
       }
     end
   end
@@ -26,6 +34,21 @@ class Api::V1::AuthsController < Api::BaseController
   end
 
   private
+
+  def subscription_info(account)
+    return {status: "not_eligible", plan: nil} if account.personal?
+
+    processor = account.payment_processor
+    subscription = processor&.subscription
+
+    if subscription&.active?
+      {status: "active", plan: subscription.plan&.name}
+    elsif subscription&.on_grace_period?
+      {status: "grace_period", plan: subscription.plan&.name, ends_at: subscription.ends_at&.iso8601}
+    else
+      {status: "inactive", plan: nil}
+    end
+  end
 
   # Authenticates email and password
   # Then if OTP require but not present, sends 422 response

@@ -74,3 +74,23 @@ enterprise:
   stripe_id: enterprise
   braintree_id: enterprise
   fake_processor_id: enterprise
+
+team_monthly:
+  name: Team
+  amount: 999
+  interval: month
+  stripe_id: price_team_monthly_test
+  details:
+    features:
+      - Online OTP backup & sync
+      - Team OTP sharing
+
+team_yearly:
+  name: Team
+  amount: 9990
+  interval: year
+  stripe_id: price_team_yearly_test
+  details:
+    features:
+      - Online OTP backup & sync
+      - Team OTP sharing
